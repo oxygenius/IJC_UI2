@@ -12,6 +12,20 @@ De opzet volgt [Keep a Changelog](https://keepachangelog.com/nl/).
 
 ### Opgelost
 
+## [2.0.2.6] - 2026-11-30
+
+### Toegevoegd
+
+- Auto-indeling balanceert wedstrijdgroepen met een oneven spelersaantal wanneer de ronde een oneven aantal series heeft. De richting (degraderen of promoveren) is instelbaar.
+
+### Gewijzigd
+
+- Afhankelijkheden bijgewerkt naar nieuwere stabiele versies: Groovy (4.0.33 → 6.0.1), Gson (2.14.0 → 2.15.0), Weka (3.8.6 → 3.8.7), POI & POI-OOXML (5.5.1 → 6.0.0), ObjectDB (2.9.5 → 2.9.6_02), FlatLaf (3.7.2 → 3.8), JUnit Jupiter (5.14.4 → 6.1.3), en commons-lang3 (3.20.0 → 3.22.0).
+
+### Opgelost
+
+- De hoogste wedstrijdgroep eindigt niet langer met één speler wanneer een aangrenzende lagere groep beschikbaar is.
+
 ## [2.0.2.5] - 2026-10-14
 
 ### Gewijzigd

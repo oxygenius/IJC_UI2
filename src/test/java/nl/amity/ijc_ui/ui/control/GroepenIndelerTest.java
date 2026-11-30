@@ -346,6 +346,49 @@ class GroepenIndelerTest {
 	}
 
 	@Test
+	@DisplayName("Balanceren laat geen enkele speler achter in de hoogste groep")
+	void balanceerGeenEenlingInHoogsteGroep() {
+		IJCController.c().grAantalSeries = "if (x == 1) { return 1 } else { return 2 }";
+		IJCController.c().grAantalDoorschuivers = "return 0";
+		IJCController.c().onevenGroepenBalansOmhoog = true;
+		Groepen aanwezigheid = maakGroepen(2, 4, 5, 0);
+
+		Groepen gemaakt = new GroepenIndeler().maakGroepsindeling(aanwezigheid);
+
+		assertEquals(0, gemaakt.getGroepByNiveau(2).getAantalSpelers());
+		assertEquals(5, gemaakt.getGroepByNiveau(1).getAantalSpelers());
+	}
+
+	@Test
+	@DisplayName("Doorschuiven laat geen enkele speler achter in de hoogste groep")
+	void doorschuivenMaaktGeenEenlingInHoogsteGroep() {
+		IJCController.c().grAantalSeries = "return 2";
+		IJCController.c().grAantalDoorschuivers = "if (x == 0) { return 1 } else { return 1 }";
+		Groepen aanwezigheid = maakGroepen(2, 4, 2, 0);
+		Groep middelsteGroep = aanwezigheid.getGroepByNiveau(1);
+		middelsteGroep.getSpelerByID(1).setPunten(1100);
+		middelsteGroep.getSpelerByID(2).setPunten(100);
+
+		Groepen gemaakt = new GroepenIndeler().maakGroepsindeling(aanwezigheid);
+
+		assertEquals(0, gemaakt.getGroepByNiveau(2).getAantalSpelers());
+		assertEquals(2, gemaakt.getGroepByNiveau(1).getAantalSpelers());
+	}
+
+	@Test
+	@DisplayName("Een aanwezige eenling in de hoogste groep wordt bij de lagere groep gevoegd")
+	void voegtEenlingUitHoogsteGroepBijLagereGroep() {
+		IJCController.c().grAantalSeries = "return 2";
+		IJCController.c().grAantalDoorschuivers = "return 0";
+		Groepen aanwezigheid = maakGroepen(2, 4, 1);
+
+		Groepen gemaakt = new GroepenIndeler().maakGroepsindeling(aanwezigheid);
+
+		assertEquals(0, gemaakt.getGroepByNiveau(1).getAantalSpelers());
+		assertEquals(5, gemaakt.getGroepByNiveau(0).getAantalSpelers());
+	}
+
+	@Test
 	@DisplayName("Handmatig herindelen van een groep past de automatische balancering niet toe")
 	void handmatigeGroepsindelingBalanceertNiet() {
 		IJCController.c().grAantalSeries = "return 1";

@@ -72,6 +72,7 @@ public class GroepenIndeler implements GroepenIndelerInterface {
 
         }
         balanceerOnevenGroepen(wedstrijdGroepen, periode, ronde);
+        voorkomEenlingInHoogsteGroep(wedstrijdGroepen);
         // Hernummer alle groepen om overzicht te behouden
         // en dubbele nummers in een groep te voorkomen
      logger.log(Level.FINE, "Hernummeren van spelers");
@@ -117,6 +118,24 @@ public class GroepenIndeler implements GroepenIndelerInterface {
             logger.log(Level.FINE, "Speler " + speler.getNaam() + " verplaatst van groep " + vanGroep.getNiveau()
                     + " naar groep " + naarGroep.getNiveau() + " om oneven indeling te balanceren");
         }
+    }
+
+    private void voorkomEenlingInHoogsteGroep(Groepen wedstrijdGroepen) {
+        int hoogsteNiveau = wedstrijdGroepen.getAantalGroepen() - 1;
+        if (hoogsteNiveau <= 0) {
+            return;
+        }
+
+        Groep hoogsteGroep = wedstrijdGroepen.getGroepByNiveau(hoogsteNiveau);
+        Groep lagereGroep = wedstrijdGroepen.getGroepByNiveau(hoogsteNiveau - 1);
+        if (hoogsteGroep == null || lagereGroep == null || hoogsteGroep.getAantalSpelers() != 1) {
+            return;
+        }
+
+        Speler speler = hoogsteGroep.getSpelers().remove(0);
+        lagereGroep.addSpelerHoudNiveau(speler);
+        logger.log(Level.FINE, "Eenling " + speler.getNaam() + " uit hoogste groep toegevoegd aan groep "
+                + lagereGroep.getNiveau());
     }
 
     private boolean isOnevenWaarschuwingsgroep(Groep groep, int aantalSpelers, int periode, int ronde) {

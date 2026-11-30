@@ -279,7 +279,7 @@ public class ConfigurationDialog extends JDialog {
 
 	public JPanel createPanelIndeling() {
 		JPanel panel = new JPanel(false);
-		panel.setLayout(new ExtendedGridLayout(22, 2));
+		panel.setLayout(new ExtendedGridLayout(23, 2));
 
 		// private String grAantalDoorschuivers = "if (y >= 4) { if (y < 8) {
 		panel.add(new JLabel("Aantal doorschuivers"));

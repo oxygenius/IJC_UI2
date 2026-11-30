@@ -67,15 +67,65 @@ public class GroepenIndeler implements GroepenIndelerInterface {
         }
         // indien van toepassing, schuif maximaal 4 spelers door
         if (bepaalDoorschuiven(0, periode, ronde)) {
-        	logger.log(Level.FINE, "Er wordt doorgeschoven, schuif door");
+         logger.log(Level.FINE, "Er wordt doorgeschoven, schuif door");
             doorschuiven(wedstrijdGroepen, aanwezigheidsGroepen);
 
         }
+        balanceerOnevenGroepen(wedstrijdGroepen, periode, ronde);
         // Hernummer alle groepen om overzicht te behouden
         // en dubbele nummers in een groep te voorkomen
-    	logger.log(Level.FINE, "Hernummeren van spelers");
+     logger.log(Level.FINE, "Hernummeren van spelers");
         wedstrijdGroepen.hernummerGroepen();
         return wedstrijdGroepen;
+    }
+
+    private void balanceerOnevenGroepen(Groepen wedstrijdGroepen, int periode, int ronde) {
+        boolean omhoog = IJCController.c().onevenGroepenBalansOmhoog;
+        int niveauVerschil = omhoog ? 1 : -1;
+        int aantalGroepen = wedstrijdGroepen.getAantalGroepen();
+        int niveau = omhoog ? 0 : aantalGroepen - 1;
+
+        for (int i = 0; i < aantalGroepen; i++, niveau += niveauVerschil) {
+            Groep groep = wedstrijdGroepen.getGroepByNiveau(niveau);
+            if (groep == null || !isOnevenWaarschuwingsgroep(groep, groep.getAantalSpelers(), periode, ronde)) {
+                continue;
+            }
+
+            Groep buurGroep = wedstrijdGroepen.getGroepByNiveau(groep.getNiveau() + niveauVerschil);
+            if (buurGroep == null) {
+                continue;
+            }
+
+            Groep vanGroep = groep;
+            Groep naarGroep = buurGroep;
+            ArrayList<Speler> spelersVan = vanGroep.getSpelers();
+            if (spelersVan.isEmpty()) {
+                continue;
+            }
+
+            int waarschuwingenVoor = aantalOnevenWaarschuwingen(vanGroep, vanGroep.getAantalSpelers(), periode, ronde)
+                    + aantalOnevenWaarschuwingen(naarGroep, naarGroep.getAantalSpelers(), periode, ronde);
+            int waarschuwingenNa = aantalOnevenWaarschuwingen(vanGroep, vanGroep.getAantalSpelers() - 1, periode, ronde)
+                    + aantalOnevenWaarschuwingen(naarGroep, naarGroep.getAantalSpelers() + 1, periode, ronde);
+            if (waarschuwingenNa >= waarschuwingenVoor) {
+                continue;
+            }
+
+            Speler speler = omhoog ? spelersVan.get(0) : spelersVan.get(spelersVan.size() - 1);
+            spelersVan.remove(speler);
+            naarGroep.addSpelerHoudNiveau(speler);
+            logger.log(Level.FINE, "Speler " + speler.getNaam() + " verplaatst van groep " + vanGroep.getNiveau()
+                    + " naar groep " + naarGroep.getNiveau() + " om oneven indeling te balanceren");
+        }
+    }
+
+    private boolean isOnevenWaarschuwingsgroep(Groep groep, int aantalSpelers, int periode, int ronde) {
+        return aantalOnevenWaarschuwingen(groep, aantalSpelers, periode, ronde) > 0;
+    }
+
+    private int aantalOnevenWaarschuwingen(Groep groep, int aantalSpelers, int periode, int ronde) {
+        int aantalSeries = IJCController.c().bepaalAantalSeries(groep.getNiveau(), periode, ronde);
+        return (aantalSpelers % 2 == 1) && (aantalSeries % 2 == 1) ? 1 : 0;
     }
 
     /* (non-Javadoc)

@@ -84,6 +84,7 @@ public class ConfigurationDialog extends JDialog {
 	private JTextField tfGrSorteerRating;
 	private JTextField tfGrBegintrio;
 	private JCheckBox cbLaatsteRondeDoorschuiven;
+	private JComboBox<String> cbOnevenGroepenBalansRichting;
 	private JCheckBox cbSpeciaalRonde1;
 	private JTextField tfMaxVerschil;
 	private JCheckBox cbExportShort;
@@ -305,6 +306,10 @@ public class ConfigurationDialog extends JDialog {
 		panel.add(new JLabel("Gebruik fuzzy algoritme (experimenteel)"));
 		cbFuzzyIndeling = new JCheckBox("", config.fuzzyIndeling);
 		panel.add(cbFuzzyIndeling);
+		panel.add(new JLabel("Richting balanceren oneven groepen"));
+		cbOnevenGroepenBalansRichting = new JComboBox<>(new String[] { "Naar lagere groep (degraderen)", "Naar hogere groep (promoveren)" });
+		cbOnevenGroepenBalansRichting.setSelectedIndex(config.onevenGroepenBalansOmhoog ? 1 : 0);
+		panel.add(cbOnevenGroepenBalansRichting);
 
 		panel.add(new JLabel(" "));
 		panel.add(new JLabel(" "));
@@ -729,6 +734,7 @@ public class ConfigurationDialog extends JDialog {
 		updateTextConfig(config, "grSorteerOpRating", tfGrSorteerRating.getText(), 2);
 		updateTextConfig(config, "grBeginTrio", tfGrBegintrio.getText(), 2);
 		config.laasteRondeDoorschuivenAltijd = cbLaatsteRondeDoorschuiven.isSelected();
+		config.onevenGroepenBalansOmhoog = cbOnevenGroepenBalansRichting.getSelectedIndex() == 1;
 		config.specialeIndelingEersteRonde = cbSpeciaalRonde1.isSelected();
 		updateIntConfig(config, "indelingMaximumVerschil", tfMaxVerschil.getText(), 0, 99);
 		config.exportTextShort = cbExportShort.isSelected();

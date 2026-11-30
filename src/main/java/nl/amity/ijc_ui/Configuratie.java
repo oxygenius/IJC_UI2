@@ -151,6 +151,12 @@ public class Configuratie {
 	public boolean laasteRondeDoorschuivenAltijd = false;
 
 	/**
+	 * Richting waarin Auto oneven groepen balanceert: true is naar een hogere
+	 * groep (promoveren), false is naar een lagere groep (degraderen).
+	 */
+	public boolean onevenGroepenBalansOmhoog = false;
+
+	/**
 	 * Zet op true als de eerste ronde van iedere periode anders ingedeeld moet
 	 * worden waarbij de bovenste helft tegen de onderste helft speelt. Door dit
 	 * te doen, wordt er snel een scheiding gemaakt tussen de goede en minder

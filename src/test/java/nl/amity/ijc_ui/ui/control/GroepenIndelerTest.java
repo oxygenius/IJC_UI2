@@ -62,6 +62,7 @@ class GroepenIndelerTest {
 		c.specialeIndelingEersteRonde = true;
 		c.indelingMaximumVerschil = 3;
 		c.laasteRondeDoorschuivenAltijd = false;
+		c.onevenGroepenBalansOmhoog = false;
 	}
 
 	@AfterEach
@@ -79,6 +80,7 @@ class GroepenIndelerTest {
 		c.specialeIndelingEersteRonde = origineel.specialeIndelingEersteRonde;
 		c.indelingMaximumVerschil = origineel.indelingMaximumVerschil;
 		c.laasteRondeDoorschuivenAltijd = origineel.laasteRondeDoorschuivenAltijd;
+		c.onevenGroepenBalansOmhoog = origineel.onevenGroepenBalansOmhoog;
 	}
 
 	// ---------------------------------------------------------------------
@@ -272,6 +274,101 @@ class GroepenIndelerTest {
 	}
 
 	@Test
+	@DisplayName("Automatische indeling balanceert oneven groepen door spelers te downgraden")
+	void balanceertOnevenGroepenDoorDowngraden() {
+		IJCController.c().grAantalSeries = "return 1";
+		IJCController.c().onevenGroepenBalansOmhoog = false;
+		Groepen aanwezigheid = maakGroepen(2, 5, 5);
+
+		Groepen gemaakt = new GroepenIndeler().maakGroepsindeling(aanwezigheid);
+
+		assertEquals(6, gemaakt.getGroepByNiveau(0).getAantalSpelers());
+		assertEquals(4, gemaakt.getGroepByNiveau(1).getAantalSpelers());
+		assertTrue(gemaakt.getGroepByNiveau(0).getSpelers().stream()
+				.anyMatch(s -> s.getInitialen().equals("BE") && s.getGroep() == 1),
+				"De laagst gerangschikte speler is naar de lagere groep verplaatst met behoud van de oorspronkelijke groep");
+		assertEquals(5, aanwezigheid.getGroepByNiveau(0).getAantalSpelers(), "De aanwezigheidsgroep is gewijzigd");
+	}
+
+	@Test
+	@DisplayName("Automatische indeling balanceert in de ingestelde opwaartse richting")
+	void balanceertOnevenGroepenDoorUpgraden() {
+		IJCController.c().grAantalSeries = "return 1";
+		IJCController.c().onevenGroepenBalansOmhoog = true;
+		Groepen aanwezigheid = maakGroepen(2, 4, 5, 5);
+
+		Groepen gemaakt = new GroepenIndeler().maakGroepsindeling(aanwezigheid);
+
+		assertEquals(4, gemaakt.getGroepByNiveau(0).getAantalSpelers());
+		assertEquals(4, gemaakt.getGroepByNiveau(1).getAantalSpelers());
+		assertEquals(6, gemaakt.getGroepByNiveau(2).getAantalSpelers());
+		assertTrue(gemaakt.getGroepByNiveau(2).getSpelers().stream()
+				.anyMatch(s -> s.getInitialen().equals("BA") && s.getGroep() == 1),
+				"De hoogst gerangschikte speler is naar de hogere groep verplaatst met behoud van de oorspronkelijke groep");
+	}
+
+	@Test
+	@DisplayName("Een groep die alleen in de tegengestelde richting kan worden gecorrigeerd blijft oneven")
+	void gebruiktGeenTegengesteldeRichtingVoorBalanceren() {
+		IJCController.c().grAantalSeries = "if (x == 1) { return 2 } else { return 1 }";
+		IJCController.c().onevenGroepenBalansOmhoog = true;
+		Groepen aanwezigheid = maakGroepen(2, 4, 4, 5);
+
+		Groepen gemaakt = new GroepenIndeler().maakGroepsindeling(aanwezigheid);
+
+		assertEquals(4, gemaakt.getGroepByNiveau(0).getAantalSpelers());
+		assertEquals(4, gemaakt.getGroepByNiveau(1).getAantalSpelers());
+		assertEquals(5, gemaakt.getGroepByNiveau(2).getAantalSpelers());
+	}
+
+	@Test
+	@DisplayName("Een even aantal series laat oneven groepen ongemoeid")
+	void balanceertNietBijEenEvenAantalSeries() {
+		IJCController.c().grAantalSeries = "return 2";
+		Groepen aanwezigheid = maakGroepen(2, 5, 5);
+
+		Groepen gemaakt = new GroepenIndeler().maakGroepsindeling(aanwezigheid);
+
+		assertEquals(5, gemaakt.getGroepByNiveau(0).getAantalSpelers());
+		assertEquals(5, gemaakt.getGroepByNiveau(1).getAantalSpelers());
+	}
+
+	@Test
+	@DisplayName("Een even spelersaantal wordt bij een oneven aantal series niet verplaatst")
+	void balanceertGeenEvenGroepen() {
+		IJCController.c().grAantalSeries = "return 1";
+		Groepen aanwezigheid = maakGroepen(2, 4, 4);
+
+		Groepen gemaakt = new GroepenIndeler().maakGroepsindeling(aanwezigheid);
+
+		assertEquals(4, gemaakt.getGroepByNiveau(0).getAantalSpelers());
+		assertEquals(4, gemaakt.getGroepByNiveau(1).getAantalSpelers());
+	}
+
+	@Test
+	@DisplayName("Handmatig herindelen van een groep past de automatische balancering niet toe")
+	void handmatigeGroepsindelingBalanceertNiet() {
+		IJCController.c().grAantalSeries = "return 1";
+		IJCController.c().onevenGroepenBalansOmhoog = true;
+		Groepen aanwezigheid = maakGroepen(2, 4, 5, 5);
+		Groepen wedstrijdgroepen = maakGroepen(2, 4, 5, 5);
+
+		new GroepenIndeler().maakGroepsindeling(aanwezigheid, wedstrijdgroepen, 1);
+
+		assertEquals(5, wedstrijdgroepen.getGroepByNiveau(1).getAantalSpelers());
+		assertEquals(5, wedstrijdgroepen.getGroepByNiveau(2).getAantalSpelers());
+	}
+
+	@Test
+	@DisplayName("Een oude configuratie zonder de richting gebruikt de standaardwaarde")
+	void oudeConfiguratieGebruiktStandaardRichting() {
+		Configuratie config = new Gson().fromJson("{}", Configuratie.class);
+
+		assertNotNull(config);
+		assertFalse(config.onevenGroepenBalansOmhoog);
+	}
+
+	@Test
 	@DisplayName("Derde doorschuiver schuift door als de hogere groep anders oneven blijft")
 	void derdeDoorschuiverBijOnevenGroep() {
 		Groepen aanwezigheid = maakGroepen(4, 6, 5);
@@ -456,6 +553,7 @@ class GroepenIndelerTest {
 		k.specialeIndelingEersteRonde = c.specialeIndelingEersteRonde;
 		k.indelingMaximumVerschil = c.indelingMaximumVerschil;
 		k.laasteRondeDoorschuivenAltijd = c.laasteRondeDoorschuivenAltijd;
+		k.onevenGroepenBalansOmhoog = c.onevenGroepenBalansOmhoog;
 		return k;
 	}
 }
